@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Excavator 3D - Three.js</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #87ceeb; font-family: sans-serif; }
+    #info {
+      position: absolute; top: 10px; left: 10px; color: white;
+      background: rgba(0,0,0,0.5); padding: 12px; border-radius: 8px;
+      font-size: 14px; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="info">
+    <strong>Excavator 3D - Three.js</strong><br>
+    Drag mouse: orbit<br>
+    Scroll: zoom<br>
+    Auto animation running
+  </div>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x87ceeb);
+    scene.fog = new THREE.Fog(0x87ceeb, 20, 60);
+
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200);
+    camera.position.set(12, 8, 14);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 2, 0);
+    controls.enableDamping = true;
+
+    // Lights
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+    dirLight.position.set(10, 20, 10);
+    dirLight.castShadow = true;
+    scene.add(dirLight);
+
+    // Ground
+    const groundGeo = new THREE.PlaneGeometry(60, 60);
+    const groundMat = new THREE.MeshStandardMaterial({ color: 0x8b7355, roughness: 0.9 });
+    const ground = new THREE.Mesh(groundGeo, groundMat);
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Materials
+    const yellowMat = new THREE.MeshStandardMaterial({ color: 0xffcc00, metalness: 0.3, roughness: 0.4 });
+    const darkMat   = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 0.2, roughness: 0.6 });
+    const metalMat  = new THREE.MeshStandardMaterial({ color: 0xaaaaaa, metalness: 0.8, roughness: 0.3 });
+
+    // Base + tracks
+    const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.8, 2.2), darkMat);
+    base.position.y = 0.5;
+    base.castShadow = true;
+    scene.add(base);
+
+    const trackGeo = new THREE.BoxGeometry(3.4, 0.6, 0.45);
+    const trackL = new THREE.Mesh(trackGeo, darkMat);
+    trackL.position.set(0, 0.2, -1.05);
+    trackL.castShadow = true;
+    scene.add(trackL);
+    const trackR = trackL.clone();
+    trackR.position.z = 1.05;
+    scene.add(trackR);
+
+    // Cabin
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.5, 1.6), yellowMat);
+    cabin.position.set(0.2, 1.6, 0);
+    cabin.castShadow = true;
+    scene.add(cabin);
+
+    // Boom group
+    const boomGroup = new THREE.Group();
+    boomGroup.position.set(0.9, 1.9, 0);
+    scene.add(boomGroup);
+
+    const boom = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.45, 0.45), yellowMat);
+    boom.position.x = 1.8;
+    boom.castShadow = true;
+    boomGroup.add(boom);
+
+    // Arm group
+    const armGroup = new THREE.Group();
+    armGroup.position.set(3.6, 0, 0);
+    boomGroup.add(armGroup);
+
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.4, 0.4), yellowMat);
+    arm.position.x = 1.4;
+    arm.castShadow = true;
+    armGroup.add(arm);
+
+    // Bucket group
+    const bucketGroup = new THREE.Group();
+    bucketGroup.position.set(2.8, 0, 0);
+    armGroup.add(bucketGroup);
+
+    const bucket = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 0.9), darkMat);
+    bucket.position.set(0.4, -0.25, 0);
+    bucket.castShadow = true;
+    bucketGroup.add(bucket);
+
+    // Hydraulic cylinders (simple)
+    const cylGeo = new THREE.CylinderGeometry(0.08, 0.08, 1.6, 8);
+    const cyl1 = new THREE.Mesh(cylGeo, metalMat);
+    cyl1.rotation.z = Math.PI / 2;
+    cyl1.position.set(1.2, -0.4, 0);
+    boomGroup.add(cyl1);
+
+    // Animation
+    let time = 0;
+    function animate() {
+      requestAnimationFrame(animate);
+      time += 0.016;
+
+      boomGroup.rotation.z = THREE.MathUtils.degToRad(-20 + 18 * Math.sin(time * 0.7));
+      armGroup.rotation.z  = THREE.MathUtils.degToRad(30 + 25 * Math.sin(time * 1.0 + 1));
+      bucketGroup.rotation.z = THREE.MathUtils.degToRad(-25 + 30 * Math.sin(time * 1.3 + 2));
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
